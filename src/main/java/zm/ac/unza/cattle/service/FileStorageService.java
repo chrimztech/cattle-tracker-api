@@ -43,6 +43,17 @@ public class FileStorageService {
         }
     }
 
+    public String storeBytes(byte[] bytes, String originalFilename) {
+        String ext = getExtension(originalFilename);
+        String filename = UUID.randomUUID() + ext;
+        try {
+            Files.write(uploadDir.resolve(filename), bytes);
+            return filename;
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to store file", e);
+        }
+    }
+
     public byte[] load(String filename) throws IOException {
         return Files.readAllBytes(uploadDir.resolve(filename));
     }

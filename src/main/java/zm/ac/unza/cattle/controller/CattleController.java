@@ -64,8 +64,12 @@ public class CattleController {
     }
 
     @GetMapping("/{id}")
-    public CattleResponse get(@PathVariable String id, HttpServletRequest request) {
-        return cattleService.get(id, baseUrl(request));
+    public CattleResponse get(
+        @PathVariable String id,
+        @AuthenticationPrincipal UserPrincipal principal,
+        HttpServletRequest request
+    ) {
+        return cattleService.get(id, baseUrl(request), principal);
     }
 
     @PostMapping
@@ -90,17 +94,18 @@ public class CattleController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String id) {
-        cattleService.delete(id);
+    public void delete(@PathVariable String id, @AuthenticationPrincipal UserPrincipal principal) {
+        cattleService.delete(id, principal);
     }
 
     @PostMapping("/{id}/images")
     public List<CattleResponse.ImageRef> addImages(
         @PathVariable String id,
         @RequestParam("files") List<MultipartFile> files,
+        @AuthenticationPrincipal UserPrincipal principal,
         HttpServletRequest request
     ) {
-        return cattleService.addImages(id, files, baseUrl(request));
+        return cattleService.addImages(id, files, principal, baseUrl(request));
     }
 
     @GetMapping("/{cattleId}/images/{imageId}")
@@ -116,8 +121,12 @@ public class CattleController {
 
     @DeleteMapping("/{cattleId}/images/{imageId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteImage(@PathVariable String cattleId, @PathVariable String imageId) {
-        cattleService.deleteImage(cattleId, imageId);
+    public void deleteImage(
+        @PathVariable String cattleId,
+        @PathVariable String imageId,
+        @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        cattleService.deleteImage(cattleId, imageId, principal);
     }
 
     private String baseUrl(HttpServletRequest request) {

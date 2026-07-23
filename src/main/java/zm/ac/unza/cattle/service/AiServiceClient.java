@@ -39,6 +39,22 @@ public class AiServiceClient {
         }
     }
 
+    public AiTagPrediction predictTag(byte[] imageBytes, String filename) {
+        try {
+            String name = filename != null ? filename : "image.jpg";
+            MultiValueMap<String, Object> parts = buildParts(imageBytes, name);
+            return restClient.post()
+                .uri("/predict-tag")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(parts)
+                .retrieve()
+                .body(AiTagPrediction.class);
+        } catch (Exception e) {
+            log.error("AI service /predict-tag failed: {}", e.getMessage());
+            return null;
+        }
+    }
+
     public AiEmbeddingResponse extractEmbedding(MultipartFile file) {
         try {
             return extractEmbeddingRaw(file.getBytes(),

@@ -3,9 +3,11 @@ package zm.ac.unza.cattle.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import zm.ac.unza.cattle.dto.weight.WeightRecordRequest;
 import zm.ac.unza.cattle.dto.weight.WeightRecordResponse;
+import zm.ac.unza.cattle.security.UserPrincipal;
 import zm.ac.unza.cattle.service.WeightRecordService;
 
 import java.util.List;
@@ -18,22 +20,30 @@ public class WeightRecordController {
     private final WeightRecordService weightService;
 
     @GetMapping
-    public List<WeightRecordResponse> list(@PathVariable String cattleId) {
-        return weightService.list(cattleId);
+    public List<WeightRecordResponse> list(
+        @PathVariable String cattleId,
+        @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return weightService.list(cattleId, principal);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public WeightRecordResponse add(
         @PathVariable String cattleId,
-        @Valid @RequestBody WeightRecordRequest req
+        @Valid @RequestBody WeightRecordRequest req,
+        @AuthenticationPrincipal UserPrincipal principal
     ) {
-        return weightService.add(cattleId, req);
+        return weightService.add(cattleId, req, principal);
     }
 
     @DeleteMapping("/{recordId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String cattleId, @PathVariable String recordId) {
-        weightService.delete(cattleId, recordId);
+    public void delete(
+        @PathVariable String cattleId,
+        @PathVariable String recordId,
+        @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        weightService.delete(cattleId, recordId, principal);
     }
 }

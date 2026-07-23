@@ -15,6 +15,7 @@ import zm.ac.unza.cattle.entity.User;
 import zm.ac.unza.cattle.repository.DetectionLogRepository;
 import zm.ac.unza.cattle.repository.UserRepository;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,14 +33,25 @@ public class DetectionService {
 
     @Transactional
     public Map<String, Object> detect(MultipartFile image, String userId, String baseUrl) {
-        String filename = null;
+        byte[] imageBytes = null;
+        String originalFilename = "image.jpg";
         if (image != null && !image.isEmpty()) {
-            filename = fileStorage.store(image);
+            try {
+                imageBytes = image.getBytes();
+                if (image.getOriginalFilename() != null) originalFilename = image.getOriginalFilename();
+            } catch (IOException e) {
+                log.error("Failed to read image bytes: {}", e.getMessage());
+            }
+        }
+
+        String filename = null;
+        if (imageBytes != null) {
+            filename = fileStorage.storeBytes(imageBytes, originalFilename);
         }
 
         AiTagPrediction prediction = null;
-        if (image != null && !image.isEmpty()) {
-            prediction = aiServiceClient.predictTag(image);
+        if (imageBytes != null) {
+            prediction = aiServiceClient.predictTag(imageBytes, originalFilename);
         }
 
         List<Map<String, Object>> detections = buildDetections(prediction);

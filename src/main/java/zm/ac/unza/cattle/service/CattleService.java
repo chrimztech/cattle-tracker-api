@@ -80,9 +80,26 @@ public class CattleService {
         }).filter(r -> r != null).toList();
     }
 
+    public void assertCattleAccess(String cattleId, UserPrincipal principal) {
+        if (!hasRole(principal, "ROLE_FARM_OWNER")) return;
+        Cattle cattle = cattleRepository.findById(cattleId)
+            .orElseThrow(() -> new ResourceNotFoundException("Cattle not found: " + cattleId));
+        checkOwnership(cattle, principal);
+    }
+
+    private void checkOwnership(Cattle cattle, UserPrincipal principal) {
+        if (!hasRole(principal, "ROLE_FARM_OWNER")) return;
+        if (cattle.getFarm() == null || cattle.getFarm().getOwner() == null
+            || !cattle.getFarm().getOwner().getId().equals(principal.getId())) {
+            throw new ResourceNotFoundException("Cattle not found");
+        }
+    }
+
     @Transactional(readOnly = true)
-    public CattleResponse get(String id, String baseUrl) {
-        return CattleResponse.from(findById(id), baseUrl);
+    public CattleResponse get(String id, String baseUrl, UserPrincipal principal) {
+        Cattle cattle = findById(id);
+        checkOwnership(cattle, principal);
+        return CattleResponse.from(cattle, baseUrl);
     }
 
     @Transactional
@@ -131,15 +148,17 @@ public class CattleService {
     }
 
     @Transactional
-    public void delete(String id) {
+    public void delete(String id, UserPrincipal principal) {
         Cattle cattle = findById(id);
+        checkOwnership(cattle, principal);
         cattle.getImages().forEach(img -> fileStorage.delete(img.getFilename()));
         cattleRepository.delete(cattle);
     }
 
     @Transactional
-    public List<CattleResponse.ImageRef> addImages(String cattleId, List<MultipartFile> files, String baseUrl) {
+    public List<CattleResponse.ImageRef> addImages(String cattleId, List<MultipartFile> files, UserPrincipal principal, String baseUrl) {
         Cattle cattle = findById(cattleId);
+        checkOwnership(cattle, principal);
         List<CattleImage> saved = new ArrayList<>();
         int extracted = 0;
 
@@ -187,7 +206,8 @@ public class CattleService {
     }
 
     @Transactional
-    public void deleteImage(String cattleId, String imageId) {
+    public void deleteImage(String cattleId, String imageId, UserPrincipal principal) {
+        assertCattleAccess(cattleId, principal);
         CattleImage img = getImage(cattleId, imageId);
         fileStorage.delete(img.getFilename());
         imageRepository.delete(img);

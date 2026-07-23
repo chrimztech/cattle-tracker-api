@@ -12,6 +12,7 @@ import zm.ac.unza.cattle.entity.HealthRecord;
 import zm.ac.unza.cattle.exception.ResourceNotFoundException;
 import zm.ac.unza.cattle.repository.CattleRepository;
 import zm.ac.unza.cattle.repository.HealthRecordRepository;
+import zm.ac.unza.cattle.security.UserPrincipal;
 
 import java.util.List;
 
@@ -21,15 +22,18 @@ public class HealthRecordService {
 
     private final HealthRecordRepository healthRecordRepository;
     private final CattleRepository cattleRepository;
+    private final CattleService cattleService;
 
-    public List<HealthRecordResponse> listForCattle(String cattleId) {
+    public List<HealthRecordResponse> listForCattle(String cattleId, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         ensureCattleExists(cattleId);
         return healthRecordRepository.findByCattleIdOrderByDateDesc(cattleId)
             .stream().map(HealthRecordResponse::from).toList();
     }
 
     @Transactional
-    public HealthRecordResponse create(String cattleId, HealthRecordRequest req) {
+    public HealthRecordResponse create(String cattleId, HealthRecordRequest req, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         Cattle cattle = cattleRepository.findById(cattleId)
             .orElseThrow(() -> new ResourceNotFoundException("Cattle not found: " + cattleId));
         HealthRecord record = HealthRecord.builder()
@@ -44,7 +48,8 @@ public class HealthRecordService {
     }
 
     @Transactional
-    public void delete(String cattleId, String recordId) {
+    public void delete(String cattleId, String recordId, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         ensureCattleExists(cattleId);
         HealthRecord record = healthRecordRepository.findById(recordId)
             .orElseThrow(() -> new ResourceNotFoundException("Health record not found"));

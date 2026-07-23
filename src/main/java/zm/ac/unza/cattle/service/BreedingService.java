@@ -10,6 +10,7 @@ import zm.ac.unza.cattle.entity.BreedingRecord;
 import zm.ac.unza.cattle.exception.ResourceNotFoundException;
 import zm.ac.unza.cattle.repository.BreedingRecordRepository;
 import zm.ac.unza.cattle.repository.CattleRepository;
+import zm.ac.unza.cattle.security.UserPrincipal;
 
 import java.util.List;
 
@@ -19,15 +20,18 @@ public class BreedingService {
 
     private final BreedingRecordRepository repository;
     private final CattleRepository cattleRepository;
+    private final CattleService cattleService;
 
     @Transactional(readOnly = true)
-    public List<BreedingResponse> list(String cattleId) {
+    public List<BreedingResponse> list(String cattleId, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         return repository.findByCattleIdOrderByBreedingDateDesc(cattleId)
             .stream().map(BreedingResponse::from).toList();
     }
 
     @Transactional
-    public BreedingResponse add(String cattleId, BreedingRequest req) {
+    public BreedingResponse add(String cattleId, BreedingRequest req, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         Cattle cattle = cattleRepository.findById(cattleId)
             .orElseThrow(() -> new ResourceNotFoundException("Cattle not found"));
         BreedingRecord record = BreedingRecord.builder()
@@ -42,9 +46,10 @@ public class BreedingService {
     }
 
     @Transactional
-    public BreedingResponse update(String id, BreedingRequest req) {
+    public BreedingResponse update(String id, BreedingRequest req, UserPrincipal principal) {
         BreedingRecord record = repository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Breeding record not found"));
+        cattleService.assertCattleAccess(record.getCattle().getId(), principal);
         record.setBreedingDate(req.breedingDate());
         record.setMethod(req.method());
         record.setExpectedCalvingDate(req.expectedCalvingDate());
@@ -59,7 +64,10 @@ public class BreedingService {
     }
 
     @Transactional
-    public void delete(String id) {
+    public void delete(String id, UserPrincipal principal) {
+        BreedingRecord record = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Breeding record not found"));
+        cattleService.assertCattleAccess(record.getCattle().getId(), principal);
         repository.deleteById(id);
     }
 }

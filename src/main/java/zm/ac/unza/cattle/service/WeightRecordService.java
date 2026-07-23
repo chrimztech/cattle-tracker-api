@@ -10,6 +10,7 @@ import zm.ac.unza.cattle.entity.WeightRecord;
 import zm.ac.unza.cattle.exception.ResourceNotFoundException;
 import zm.ac.unza.cattle.repository.CattleRepository;
 import zm.ac.unza.cattle.repository.WeightRecordRepository;
+import zm.ac.unza.cattle.security.UserPrincipal;
 
 import java.util.List;
 
@@ -19,8 +20,10 @@ public class WeightRecordService {
 
     private final WeightRecordRepository weightRepo;
     private final CattleRepository cattleRepo;
+    private final CattleService cattleService;
 
-    public List<WeightRecordResponse> list(String cattleId) {
+    public List<WeightRecordResponse> list(String cattleId, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return weightRepo.findByCattleIdOrderByRecordedOnAsc(cattleId)
@@ -28,7 +31,8 @@ public class WeightRecordService {
     }
 
     @Transactional
-    public WeightRecordResponse add(String cattleId, WeightRecordRequest req) {
+    public WeightRecordResponse add(String cattleId, WeightRecordRequest req, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         Cattle cattle = cattleRepo.findById(cattleId)
             .orElseThrow(() -> new ResourceNotFoundException("Cattle not found: " + cattleId));
         WeightRecord record = WeightRecord.builder()
@@ -41,7 +45,8 @@ public class WeightRecordService {
     }
 
     @Transactional
-    public void delete(String cattleId, String recordId) {
+    public void delete(String cattleId, String recordId, UserPrincipal principal) {
+        cattleService.assertCattleAccess(cattleId, principal);
         WeightRecord record = weightRepo.findById(recordId)
             .orElseThrow(() -> new ResourceNotFoundException("Weight record not found: " + recordId));
         if (!record.getCattle().getId().equals(cattleId))
