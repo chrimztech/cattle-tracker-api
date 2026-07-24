@@ -47,6 +47,7 @@ public class SecurityConfig {
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/cattle/*/images/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/detect/images/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/animals/identify").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

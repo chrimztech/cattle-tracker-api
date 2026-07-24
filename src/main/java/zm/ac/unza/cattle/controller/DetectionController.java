@@ -41,11 +41,13 @@ public class DetectionController {
     public Page<DetectionLogResponse> history(
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size,
+        @AuthenticationPrincipal UserPrincipal principal,
         HttpServletRequest request
     ) {
         return detectionService.listHistory(
             PageRequest.of(page, Math.min(size, 100)),
-            publicApiUrlResolver.resolve(request)
+            publicApiUrlResolver.resolve(request),
+            principal
         );
     }
 

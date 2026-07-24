@@ -8,9 +8,11 @@ import org.springframework.transaction.annotation.Transactional;
 import zm.ac.unza.cattle.dto.health.HealthRecordRequest;
 import zm.ac.unza.cattle.dto.health.HealthRecordResponse;
 import zm.ac.unza.cattle.entity.Cattle;
+import zm.ac.unza.cattle.entity.Farm;
 import zm.ac.unza.cattle.entity.HealthRecord;
 import zm.ac.unza.cattle.exception.ResourceNotFoundException;
 import zm.ac.unza.cattle.repository.CattleRepository;
+import zm.ac.unza.cattle.repository.FarmRepository;
 import zm.ac.unza.cattle.repository.HealthRecordRepository;
 import zm.ac.unza.cattle.security.UserPrincipal;
 
@@ -22,6 +24,7 @@ public class HealthRecordService {
 
     private final HealthRecordRepository healthRecordRepository;
     private final CattleRepository cattleRepository;
+    private final FarmRepository farmRepository;
     private final CattleService cattleService;
 
     public List<HealthRecordResponse> listForCattle(String cattleId, UserPrincipal principal) {
@@ -60,16 +63,34 @@ public class HealthRecordService {
     }
 
     @Transactional(readOnly = true)
-    public Page<HealthRecordResponse> listAll(String type, int page, int size) {
+    public Page<HealthRecordResponse> listAll(String type, int page, int size, UserPrincipal principal) {
         PageRequest pr = PageRequest.of(page, size);
+        boolean isAdmin = principal != null && principal.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        if (isAdmin) {
+            if (type != null && !type.isBlank()) {
+                try {
+                    HealthRecord.RecordType rt = HealthRecord.RecordType.valueOf(type.toUpperCase());
+                    return healthRecordRepository.findAllByTypeOrderByCreatedAtDesc(rt, pr)
+                        .map(HealthRecordResponse::from);
+                } catch (IllegalArgumentException ignored) {}
+            }
+            return healthRecordRepository.findAllByOrderByCreatedAtDesc(pr).map(HealthRecordResponse::from);
+        }
+
+        List<String> farmIds = farmRepository.findByOwnerIdOrderByCreatedAtDesc(principal.getId())
+            .stream().map(Farm::getId).toList();
+        if (farmIds.isEmpty()) return Page.empty(pr);
+
         if (type != null && !type.isBlank()) {
             try {
                 HealthRecord.RecordType rt = HealthRecord.RecordType.valueOf(type.toUpperCase());
-                return healthRecordRepository.findAllByTypeOrderByCreatedAtDesc(rt, pr)
+                return healthRecordRepository.findByTypeAndCattleFarmIdInOrderByCreatedAtDesc(rt, farmIds, pr)
                     .map(HealthRecordResponse::from);
             } catch (IllegalArgumentException ignored) {}
         }
-        return healthRecordRepository.findAllByOrderByCreatedAtDesc(pr)
+        return healthRecordRepository.findByCattleFarmIdInOrderByCreatedAtDesc(farmIds, pr)
             .map(HealthRecordResponse::from);
     }
 

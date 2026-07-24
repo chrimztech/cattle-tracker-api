@@ -1,5 +1,6 @@
 package zm.ac.unza.cattle.controller;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -47,6 +48,7 @@ public class AnimalIdentificationController {
      * Identify a cattle from a photo using embedding similarity search.
      * POST /api/animals/identify  (multipart, field name: "file")
      */
+    @Transactional
     @PostMapping(value = "/identify", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<IdentifyAnimalResponse> identify(
             @RequestParam("file") MultipartFile file,
@@ -70,14 +72,19 @@ public class AnimalIdentificationController {
         AnimalEmbeddingService.ScoredMatch best = matches.get(0);
         String status = decisionService.decide(best.similarity());
 
-        List<IdentifyAnimalResponse.TopMatch> topMatches = matches.stream().map(m -> {
-            Cattle c = cattleRepository.findById(m.cattleId()).orElse(null);
-            String tag = c != null ? c.getCattleId() : m.cattleId();
-            return new IdentifyAnimalResponse.TopMatch(m.cattleId(), tag, m.similarity());
-        }).toList();
-
         Cattle matched = "UNKNOWN_OR_UNCERTAIN".equals(status) ? null
             : cattleRepository.findById(best.cattleId()).orElse(null);
+
+        // Embedding exists but cattle profile was deleted — treat as uncertain
+        if (matched == null && !"UNKNOWN_OR_UNCERTAIN".equals(status)) {
+            status = "UNKNOWN_OR_UNCERTAIN";
+        }
+
+        List<IdentifyAnimalResponse.TopMatch> topMatches = matches.stream().map(m -> {
+            Cattle c = cattleRepository.findById(m.cattleId()).orElse(null);
+            String tag = c != null ? c.getCattleId() : null;
+            return new IdentifyAnimalResponse.TopMatch(m.cattleId(), tag, m.similarity());
+        }).toList();
 
         String storedFilename = storeQueryImage(file);
         String topMatchesJson = toJson(topMatches);
@@ -104,6 +111,7 @@ public class AnimalIdentificationController {
      * Process all images for a cattle, extract embeddings, and set AI_ACTIVE.
      * POST /api/animals/{id}/activate-ai
      */
+    @Transactional
     @PostMapping("/{id}/activate-ai")
     public ResponseEntity<Map<String, Object>> activateAi(
             @PathVariable String id,
@@ -152,6 +160,7 @@ public class AnimalIdentificationController {
      * Return current AI status and embedding count for a cattle.
      * GET /api/animals/{id}/ai-status
      */
+    @Transactional
     @GetMapping("/{id}/ai-status")
     public ResponseEntity<Map<String, Object>> getAiStatus(@PathVariable String id) {
         Cattle cattle = cattleRepository.findById(id)

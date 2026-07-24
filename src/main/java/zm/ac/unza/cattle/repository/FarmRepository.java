@@ -8,4 +8,5 @@ import java.util.List;
 public interface FarmRepository extends JpaRepository<Farm, String> {
     List<Farm> findByOwnerIdOrderByCreatedAtDesc(String ownerId);
     List<Farm> findAllByOrderByCreatedAtDesc();
+    long countByOwnerId(String ownerId);
 }

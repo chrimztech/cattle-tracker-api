@@ -21,6 +21,20 @@ public class AdminController {
         return userService.listAll();
     }
 
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserResponse createUser(@RequestBody Map<String, String> body) {
+        return userService.createUser(
+            body.get("username"), body.get("password"), body.getOrDefault("role", "USER"),
+            body.get("displayName"), body.get("email"), body.get("phone")
+        );
+    }
+
+    @PatchMapping("/{id}/profile")
+    public UserResponse updateProfile(@PathVariable String id, @RequestBody Map<String, String> body) {
+        return userService.updateProfile(id, body.get("displayName"), body.get("email"), body.get("phone"));
+    }
+
     @PatchMapping("/{id}/role")
     public UserResponse setRole(@PathVariable String id, @RequestBody Map<String, String> body) {
         return userService.setRole(id, body.get("role"));
@@ -29,6 +43,11 @@ public class AdminController {
     @PatchMapping("/{id}/enabled")
     public UserResponse setEnabled(@PathVariable String id, @RequestBody Map<String, Boolean> body) {
         return userService.setEnabled(id, body.get("enabled"));
+    }
+
+    @PatchMapping("/{id}/password")
+    public UserResponse resetPassword(@PathVariable String id, @RequestBody Map<String, String> body) {
+        return userService.resetPassword(id, body.get("password"));
     }
 
     @DeleteMapping("/{id}")

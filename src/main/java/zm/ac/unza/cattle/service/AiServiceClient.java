@@ -3,6 +3,8 @@ package zm.ac.unza.cattle.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -94,8 +96,12 @@ public class AiServiceClient {
         ByteArrayResource resource = new ByteArrayResource(bytes) {
             @Override public String getFilename() { return filename; }
         };
+        HttpHeaders partHeaders = new HttpHeaders();
+        partHeaders.setContentType(MediaType.IMAGE_JPEG);
+        partHeaders.setContentDispositionFormData("file", filename);
+        HttpEntity<ByteArrayResource> part = new HttpEntity<>(resource, partHeaders);
         MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
-        parts.add("file", resource);
+        parts.add("file", part);
         return parts;
     }
 }

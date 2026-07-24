@@ -8,4 +8,5 @@ import java.util.List;
 public interface PlannerTaskRepository extends JpaRepository<PlannerTask, String> {
     List<PlannerTask> findByUserIdOrderByDueDateAscCreatedAtDesc(String userId);
     long countByUserIdAndStatus(String userId, PlannerTask.Status status);
+    long countByUserId(String userId);
 }

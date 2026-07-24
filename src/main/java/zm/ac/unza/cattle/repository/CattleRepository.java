@@ -56,6 +56,8 @@ public interface CattleRepository extends JpaRepository<Cattle, String> {
 
     long countByRegisteredAtAfter(Instant since);
     long countByFarmId(String farmId);
+    long countByFarmIdIn(List<String> farmIds);
+    long countByFarmIdInAndRegisteredAtAfter(List<String> farmIds, Instant since);
     List<Cattle> findByFarmIdOrderByRegisteredAtDesc(String farmId);
 
     @Query("SELECT c.breed, COUNT(c) FROM Cattle c GROUP BY c.breed ORDER BY COUNT(c) DESC")
@@ -63,4 +65,10 @@ public interface CattleRepository extends JpaRepository<Cattle, String> {
 
     @Query("SELECT c.gender, COUNT(c) FROM Cattle c GROUP BY c.gender")
     List<Object[]> countByGender();
+
+    @Query("SELECT c.breed, COUNT(c) FROM Cattle c WHERE c.farm.id IN :farmIds GROUP BY c.breed ORDER BY COUNT(c) DESC")
+    List<Object[]> countByBreedForFarms(@Param("farmIds") List<String> farmIds);
+
+    @Query("SELECT c.gender, COUNT(c) FROM Cattle c WHERE c.farm.id IN :farmIds GROUP BY c.gender")
+    List<Object[]> countByGenderForFarms(@Param("farmIds") List<String> farmIds);
 }

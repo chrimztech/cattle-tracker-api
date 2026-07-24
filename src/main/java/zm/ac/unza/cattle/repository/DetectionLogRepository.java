@@ -9,5 +9,7 @@ import java.time.Instant;
 
 public interface DetectionLogRepository extends JpaRepository<DetectionLog, String> {
     long countByCreatedAtAfter(Instant since);
+    long countByUserIdAndCreatedAtAfter(String userId, Instant since);
     Page<DetectionLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
+    Page<DetectionLog> findByUserIdOrderByCreatedAtDesc(String userId, Pageable pageable);
 }

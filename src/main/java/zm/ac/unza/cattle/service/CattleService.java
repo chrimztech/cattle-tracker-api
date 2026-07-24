@@ -50,8 +50,7 @@ public class CattleService {
             try { genderEnum = Cattle.Gender.valueOf(gender.toUpperCase()); } catch (IllegalArgumentException ignored) {}
         }
         PageRequest pr = PageRequest.of(page, size);
-        boolean isFarmOwner = hasRole(principal, "ROLE_FARM_OWNER");
-        if (isFarmOwner) {
+        if (!hasRole(principal, "ROLE_ADMIN")) {
             List<String> farmIds = farmRepository.findByOwnerIdOrderByCreatedAtDesc(principal.getId())
                 .stream().map(Farm::getId).toList();
             if (farmIds.isEmpty()) return new PageImpl<>(Collections.emptyList(), pr, 0);
@@ -81,14 +80,14 @@ public class CattleService {
     }
 
     public void assertCattleAccess(String cattleId, UserPrincipal principal) {
-        if (!hasRole(principal, "ROLE_FARM_OWNER")) return;
+        if (hasRole(principal, "ROLE_ADMIN")) return;
         Cattle cattle = cattleRepository.findById(cattleId)
             .orElseThrow(() -> new ResourceNotFoundException("Cattle not found: " + cattleId));
         checkOwnership(cattle, principal);
     }
 
     private void checkOwnership(Cattle cattle, UserPrincipal principal) {
-        if (!hasRole(principal, "ROLE_FARM_OWNER")) return;
+        if (hasRole(principal, "ROLE_ADMIN")) return;
         if (cattle.getFarm() == null || cattle.getFarm().getOwner() == null
             || !cattle.getFarm().getOwner().getId().equals(principal.getId())) {
             throw new ResourceNotFoundException("Cattle not found");

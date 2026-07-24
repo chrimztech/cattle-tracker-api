@@ -14,6 +14,7 @@ import zm.ac.unza.cattle.entity.DetectionLog;
 import zm.ac.unza.cattle.entity.User;
 import zm.ac.unza.cattle.repository.DetectionLogRepository;
 import zm.ac.unza.cattle.repository.UserRepository;
+import zm.ac.unza.cattle.security.UserPrincipal;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -80,9 +81,13 @@ public class DetectionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<DetectionLogResponse> listHistory(Pageable pageable, String baseUrl) {
-        return detectionLogRepository.findAllByOrderByCreatedAtDesc(pageable)
-            .map(logEntry -> DetectionLogResponse.from(logEntry, baseUrl));
+    public Page<DetectionLogResponse> listHistory(Pageable pageable, String baseUrl, UserPrincipal principal) {
+        boolean isAdmin = principal != null && principal.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        Page<DetectionLog> page = (isAdmin || principal == null)
+            ? detectionLogRepository.findAllByOrderByCreatedAtDesc(pageable)
+            : detectionLogRepository.findByUserIdOrderByCreatedAtDesc(principal.getId(), pageable);
+        return page.map(logEntry -> DetectionLogResponse.from(logEntry, baseUrl));
     }
 
     private List<Map<String, Object>> buildDetections(AiTagPrediction prediction) {
