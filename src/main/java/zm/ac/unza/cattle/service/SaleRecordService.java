@@ -23,7 +23,6 @@ public class SaleRecordService {
     private final CattleService cattleService;
 
     public List<SaleResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return saleRepo.findByCattleIdOrderBySaleDateDesc(cattleId)

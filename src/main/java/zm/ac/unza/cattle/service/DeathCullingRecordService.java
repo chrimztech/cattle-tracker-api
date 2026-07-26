@@ -23,7 +23,6 @@ public class DeathCullingRecordService {
     private final CattleService cattleService;
 
     public List<DeathCullingResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return deathCullingRepo.findByCattleIdOrderByEventDateDesc(cattleId)

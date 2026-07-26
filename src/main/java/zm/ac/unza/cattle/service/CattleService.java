@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +23,6 @@ import zm.ac.unza.cattle.repository.UserRepository;
 import zm.ac.unza.cattle.security.UserPrincipal;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 @Slf4j
@@ -42,6 +40,10 @@ public class CattleService {
     @Value("${app.ai.min-images-for-activation:3}")
     private int minImagesForActivation;
 
+    /**
+     * Read access is open to any authenticated user (owners, admins, and everyone else see
+     * the same data in view-only mode); only write operations are ownership-gated below.
+     */
     @Transactional(readOnly = true)
     public Page<CattleResponse> list(String search, String breed, String gender, String location,
                                      int page, int size, String baseUrl, UserPrincipal principal) {
@@ -50,13 +52,6 @@ public class CattleService {
             try { genderEnum = Cattle.Gender.valueOf(gender.toUpperCase()); } catch (IllegalArgumentException ignored) {}
         }
         PageRequest pr = PageRequest.of(page, size);
-        if (!hasRole(principal, "ROLE_ADMIN")) {
-            List<String> farmIds = farmRepository.findByOwnerIdOrderByCreatedAtDesc(principal.getId())
-                .stream().map(Farm::getId).toList();
-            if (farmIds.isEmpty()) return new PageImpl<>(Collections.emptyList(), pr, 0);
-            return cattleRepository.filterByFarmIds(farmIds, search, breed, genderEnum, location, pr)
-                .map(c -> CattleResponse.from(c, baseUrl));
-        }
         return cattleRepository.filter(search, breed, genderEnum, location, pr)
             .map(c -> CattleResponse.from(c, baseUrl));
     }
@@ -97,7 +92,6 @@ public class CattleService {
     @Transactional(readOnly = true)
     public CattleResponse get(String id, String baseUrl, UserPrincipal principal) {
         Cattle cattle = findById(id);
-        checkOwnership(cattle, principal);
         return CattleResponse.from(cattle, baseUrl);
     }
 
@@ -124,6 +118,7 @@ public class CattleService {
     @Transactional
     public CattleResponse update(String id, CattleRequest req, UserPrincipal principal, String baseUrl) {
         Cattle cattle = findById(id);
+        checkOwnership(cattle, principal);
         if (!cattle.getCattleId().equals(req.cattleId()) && cattleRepository.existsByCattleId(req.cattleId())) {
             throw new BadRequestException("Cattle ID '" + req.cattleId() + "' already exists");
         }

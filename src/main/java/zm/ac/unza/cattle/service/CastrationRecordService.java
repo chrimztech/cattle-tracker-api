@@ -23,7 +23,6 @@ public class CastrationRecordService {
     private final CattleService cattleService;
 
     public List<CastrationResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return castrationRepo.findByCattleIdOrderByCastrationDateDesc(cattleId)

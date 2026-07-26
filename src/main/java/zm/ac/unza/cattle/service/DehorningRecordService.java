@@ -23,7 +23,6 @@ public class DehorningRecordService {
     private final CattleService cattleService;
 
     public List<DehorningResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return dehorningRepo.findByCattleIdOrderByDehorningDateDesc(cattleId)

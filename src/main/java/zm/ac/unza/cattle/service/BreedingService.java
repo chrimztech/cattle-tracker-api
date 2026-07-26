@@ -24,7 +24,6 @@ public class BreedingService {
 
     @Transactional(readOnly = true)
     public List<BreedingResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         return repository.findByCattleIdOrderByBreedingDateDesc(cattleId)
             .stream().map(BreedingResponse::from).toList();
     }

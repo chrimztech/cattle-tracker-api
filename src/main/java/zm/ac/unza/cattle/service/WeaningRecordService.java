@@ -23,7 +23,6 @@ public class WeaningRecordService {
     private final CattleService cattleService;
 
     public List<WeaningResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return weaningRepo.findByCattleIdOrderByWeaningDateDesc(cattleId)

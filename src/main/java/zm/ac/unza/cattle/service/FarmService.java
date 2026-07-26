@@ -23,19 +23,21 @@ public class FarmService {
     private final CattleRepository cattleRepo;
     private final UserRepository userRepo;
 
+    /**
+     * Read access is open to any authenticated user; only write operations below are
+     * ownership-gated via findAndCheck.
+     */
     @Transactional(readOnly = true)
     public List<FarmResponse> list(String userId, boolean isAdmin) {
-        List<Farm> farms = isAdmin
-            ? farmRepo.findAllByOrderByCreatedAtDesc()
-            : farmRepo.findByOwnerIdOrderByCreatedAtDesc(userId);
-        return farms.stream()
+        return farmRepo.findAllByOrderByCreatedAtDesc().stream()
             .map(f -> FarmResponse.from(f, cattleRepo.countByFarmId(f.getId())))
             .toList();
     }
 
     @Transactional(readOnly = true)
     public FarmResponse get(String farmId, String userId, boolean isAdmin) {
-        Farm farm = findAndCheck(farmId, userId, isAdmin);
+        Farm farm = farmRepo.findById(farmId)
+            .orElseThrow(() -> new ResourceNotFoundException("Farm not found: " + farmId));
         return FarmResponse.from(farm, cattleRepo.countByFarmId(farmId));
     }
 
@@ -83,7 +85,9 @@ public class FarmService {
 
     @Transactional(readOnly = true)
     public List<CattleResponse> getCattle(String farmId, String userId, boolean isAdmin, String baseUrl) {
-        findAndCheck(farmId, userId, isAdmin);
+        if (!farmRepo.existsById(farmId)) {
+            throw new ResourceNotFoundException("Farm not found: " + farmId);
+        }
         return cattleRepo.findByFarmIdOrderByRegisteredAtDesc(farmId)
             .stream().map(c -> CattleResponse.from(c, baseUrl)).toList();
     }

@@ -23,7 +23,6 @@ public class BrandingRecordService {
     private final CattleService cattleService;
 
     public List<BrandingResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return brandingRepo.findByCattleIdOrderByBrandingDateDesc(cattleId)

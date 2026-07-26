@@ -23,7 +23,6 @@ public class WeightRecordService {
     private final CattleService cattleService;
 
     public List<WeightRecordResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return weightRepo.findByCattleIdOrderByRecordedOnAsc(cattleId)

@@ -23,7 +23,6 @@ public class DewormingRecordService {
     private final CattleService cattleService;
 
     public List<DewormingResponse> list(String cattleId, UserPrincipal principal) {
-        cattleService.assertCattleAccess(cattleId, principal);
         if (!cattleRepo.existsById(cattleId))
             throw new ResourceNotFoundException("Cattle not found: " + cattleId);
         return dewormingRepo.findByCattleIdOrderByDewormingDateDesc(cattleId)
