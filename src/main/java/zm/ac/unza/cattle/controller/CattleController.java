@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ import zm.ac.unza.cattle.service.FileStorageService;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/cattle")
@@ -116,7 +118,10 @@ public class CattleController {
         CattleImage img = cattleService.getImage(cattleId, imageId);
         byte[] data = fileStorage.load(img.getFilename());
         String ct = img.getContentType() != null ? img.getContentType() : "image/jpeg";
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType(ct)).body(data);
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType(ct))
+            .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic().immutable())
+            .body(data);
     }
 
     @DeleteMapping("/{cattleId}/images/{imageId}")

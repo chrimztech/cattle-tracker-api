@@ -10,7 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "cattle")
+@Table(name = "cattle", indexes = {
+    @Index(name = "idx_cattle_farm_id", columnList = "farm_id"),
+    @Index(name = "idx_cattle_registered_by", columnList = "registered_by")
+})
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Cattle {
 

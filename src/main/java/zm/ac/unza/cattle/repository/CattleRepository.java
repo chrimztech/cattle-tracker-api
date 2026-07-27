@@ -16,6 +16,8 @@ public interface CattleRepository extends JpaRepository<Cattle, String> {
 
     @Query("""
         SELECT c FROM Cattle c
+        LEFT JOIN FETCH c.farm f
+        LEFT JOIN FETCH f.owner
         WHERE (:search IS NULL OR :search = ''
                OR LOWER(c.cattleId) LIKE LOWER(CONCAT('%', :search, '%'))
                OR LOWER(c.owner)    LIKE LOWER(CONCAT('%', :search, '%'))
@@ -35,6 +37,8 @@ public interface CattleRepository extends JpaRepository<Cattle, String> {
 
     @Query("""
         SELECT c FROM Cattle c
+        LEFT JOIN FETCH c.farm f
+        LEFT JOIN FETCH f.owner
         WHERE c.farm.id IN :farmIds
         AND (:search IS NULL OR :search = ''
                OR LOWER(c.cattleId) LIKE LOWER(CONCAT('%', :search, '%'))

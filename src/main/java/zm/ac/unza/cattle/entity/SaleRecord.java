@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "sale_records")
+@Table(name = "sale_records", indexes = @Index(name = "idx_sale_records_cattle_id", columnList = "cattle_id"))
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class SaleRecord {
 

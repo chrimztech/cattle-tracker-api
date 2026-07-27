@@ -8,7 +8,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.Instant;
 
 @Entity
-@Table(name = "farms")
+@Table(name = "farms", indexes = @Index(name = "idx_farms_owner_id", columnList = "owner_id"))
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Farm {
 

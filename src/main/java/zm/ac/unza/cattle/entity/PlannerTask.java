@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "planner_tasks")
+@Table(name = "planner_tasks", indexes = @Index(name = "idx_planner_tasks_user_id", columnList = "user_id"))
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class PlannerTask {
 

@@ -7,7 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.Instant;
 
 @Entity
-@Table(name = "detection_logs")
+@Table(name = "detection_logs", indexes = @Index(name = "idx_detection_logs_user_id", columnList = "user_id"))
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class DetectionLog {
 
